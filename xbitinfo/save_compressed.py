@@ -1,23 +1,7 @@
 import numcodecs
 import xarray as xr
 import zarr
-from packaging.version import Version
-
-zarr_version = Version(zarr.__version__)
-
-if zarr_version >= Version("3.0.0"):
-    from zarr.codecs import BloscCodec, BloscShuffle
-
-    compressor_key = "compressors"
-else:
-    from zarr.codecs import Blosc as BloscCodec
-
-    compressor_key = "compressor"
-
-    class BloscShuffle:
-        bitshuffle = zarr.codecs.blosc.BITSHUFFLE
-        shuffle = zarr.codecs.blosc.SHUFFLE
-        noshuffle = zarr.codecs.blosc.NOSHUFFLE
+from zarr.codecs import BloscCodec
 
 
 def get_chunksizes(da, for_cdo=False, time_dim="time", chunks=None):
@@ -152,14 +136,9 @@ class ToCompressed_Netcdf:
         )
 
 
-def _default_zarr_format():
-    """Zarr format written by default with the installed zarr library."""
-    return 3 if zarr_version >= Version("3.0.0") else 2
-
-
 def _as_zarr_v2_compressor(compressor):
-    """With zarr>=3, zarr format 2 needs a numcodecs codec instead of a ``BloscCodec``."""
-    if zarr_version >= Version("3.0.0") and isinstance(compressor, BloscCodec):
+    """Zarr format 2 needs a numcodecs codec instead of a ``BloscCodec``."""
+    if isinstance(compressor, BloscCodec):
         shuffle = getattr(compressor.shuffle, "value", compressor.shuffle)
         return numcodecs.Blosc(
             cname=getattr(compressor.cname, "value", compressor.cname),
@@ -176,7 +155,7 @@ def _as_zarr_v2_compressor(compressor):
 
 def get_compress_encoding_zarr(
     ds,
-    compressor=BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle),
+    compressor=BloscCodec(cname="zstd", shuffle="bitshuffle"),
     zarr_format=None,
 ):
     """Generate encoding for :py:meth:`xarray.Dataset.to_zarr`.
@@ -189,8 +168,8 @@ def get_compress_encoding_zarr(
       Compressor used for all variables, or a mapping from variable name to
       compressor. Defaults to zstd with bit-shuffling.
     zarr_format : {2, 3}, optional
-      Zarr format that will be written. Defaults to the default format of the
-      installed zarr library.
+      Zarr format that will be written. Defaults to zarr's configured default
+      format (``zarr.config["default_zarr_format"]``).
 
     Example
     -------
@@ -205,9 +184,11 @@ def get_compress_encoding_zarr(
     --------
     :py:meth:`xarray.Dataset.to_zarr`
     """
-    zarr_format = _default_zarr_format() if zarr_format is None else int(zarr_format)
+    if zarr_format is None:
+        zarr_format = zarr.config.get("default_zarr_format")
+    zarr_format = int(zarr_format)
     enc_checker = xr.backends.zarr.extract_zarr_variable_encoding
-    default_compressor = BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle)
+    default_compressor = BloscCodec(cname="zstd", shuffle="bitshuffle")
 
     encoding = {}
     for v in ds.data_vars:
@@ -217,10 +198,9 @@ def get_compress_encoding_zarr(
             var_compressor = compressor
         if zarr_format == 2:
             var_compressor = _as_zarr_v2_compressor(var_compressor)
-        # the key accepted by xarray depends on the installed zarr library
         encoding[v] = {
             **enc_checker(ds[v], zarr_format=zarr_format),
-            compressor_key: var_compressor,
+            "compressors": var_compressor,
         }
 
     # chunks 'auto' can cause issues
@@ -268,7 +248,7 @@ class ToCompressed_Zarr:
     def __call__(
         self,
         path,
-        compressor=BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle),
+        compressor=BloscCodec(cname="zstd", shuffle="bitshuffle"),
         **kwargs,
     ):
         self._obj.to_zarr(

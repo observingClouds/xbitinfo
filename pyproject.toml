@@ -3,7 +3,7 @@ name = "xbitinfo"
 dynamic = ["version"]
 description = "Retrieve information content and compress accordingly."
 readme = "README.md"
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 license = { text = "MIT license" }
 keywords = ["xbitinfo"]
 dependencies = [
@@ -13,12 +13,12 @@ dependencies = [
     "tqdm",
     "numcodecs>=0.10.0,<0.16.4",
     "matplotlib>=3.9.0",
-    "zarr",
+    "zarr>=3",
 ]
 
 [project.optional-dependencies]
 viz = ["matplotlib<3.9.1", "cmcrameri"]
-io = ["netcdf4", "zarr"]
+io = ["netcdf4", "zarr>=3"]
 julia = ["julia"]
 prefect = ["prefect>=3.3.0"]
 example = ["xbitinfo[viz,io]","pooch","jupyter>=1.1","s3fs"]
@@ -29,7 +29,7 @@ test = [
     "pooch",
     "netcdf4",
     "dask",
-    "zarr",
+    "zarr>=3",
     "julia",
     "cmcrameri",
     "cfgrib",
@@ -51,7 +51,7 @@ docs = [
     "netcdf4",
     "ipykernel",
     "s3fs",
-    "zarr",
+    "zarr>=3",
     "julia",
     "pooch",
     "ipywidgets",
@@ -73,7 +73,7 @@ norecursedirs = [
 
 [tool.ruff]
 line-length = 120
-target-version = "py38"
+target-version = "py311"
 exclude = [".git", "asv_bench", "docs", "conftest.py"]
 
 
