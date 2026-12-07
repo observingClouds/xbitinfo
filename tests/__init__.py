@@ -22,4 +22,4 @@ def _import_or_skip(modname, minversion=None):
     return has, func
 
 
-has_julia, requires_julia = _import_or_skip("julia")
+has_julia, requires_julia = _import_or_skip("juliacall")

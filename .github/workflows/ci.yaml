@@ -75,6 +75,9 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "**/pyproject.toml"
+      - name: Install Julia dependencies
+        run: |
+          uv run --group test python -c "from xbitinfo.julia_helpers import install; install()"
       - name: Run doctests
         run: |
           uv run --group test python -m pytest --doctest-modules xbitinfo --ignore xbitinfo/tests

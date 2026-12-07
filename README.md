@@ -53,8 +53,11 @@ conda install -c conda-forge xbitinfo
 ```
 or
 ```
-pip install "xbitinfo[julia]"  # julia needs to be installed manually
+pip install "xbitinfo[julia]"
 ```
+The Julia backend uses [`juliacall`](https://github.com/JuliaPy/PythonCall.jl). Julia and the required Julia packages
+(`BitInformation.jl`, `StatsBase.jl`) are installed automatically on first use of `implementation="julia"`.
+An existing Julia installation can be selected via the environment variable `PYTHON_JULIAPKG_EXE`.
 
 ## How to use
 
