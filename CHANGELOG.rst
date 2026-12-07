@@ -8,6 +8,7 @@ X.X.X (unreleased)
 * Pin PyCall.jl to 1.96.4 to fix a segfault on ``import xbitinfo`` caused by PyCall.jl 1.97.0 (:pr:`351`) `Hauke Schulz`_.
 * Fix :py:meth:`xarray.Dataset.to_compressed_zarr` with zarr>=3 and recent xarray by using the compressor encoding of the installed zarr library and matching the written zarr format (:pr:`352`) `Hauke Schulz`_.
 * Drop support for Python 3.10 and zarr-python 2; require ``zarr>=3`` and simplify the zarr compression code accordingly (:pr:`353`) `Hauke Schulz`_.
+* Bump GitHub Actions: ``actions/checkout`` 7.0.1, ``actions/setup-python`` 7.1.0, ``actions/upload-artifact`` 7.0.2, ``astral-sh/setup-uv`` 10.4.2, ``julia-actions/setup-julia`` 3.0.3, ``conda-incubator/setup-miniconda`` 4.1.0 and ``pypa/gh-action-pypi-publish`` 1.14.3 (:pr:`354`) `dependabot`.
 
 0.0.7 (2026-05-28)
 ------------------
