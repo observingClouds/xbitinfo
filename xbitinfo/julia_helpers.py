@@ -48,9 +48,6 @@ def install(julia_project=None, quiet=False):  # pragma: no cover
     return already_ran
 
 
-# PyCall.jl 1.97.0 segfaults when it is loaded from Python with
-# ``compiled_modules=False``, which PyJulia uses for statically linked Python
-# builds (e.g. uv-managed and most CI/ReadTheDocs Pythons).
 PYCALL_VERSION = "1.96.4"
 
 
