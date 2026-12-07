@@ -152,51 +152,75 @@ class ToCompressed_Netcdf:
         )
 
 
+def _default_zarr_format():
+    """Zarr format written by default with the installed zarr library."""
+    return 3 if zarr_version >= Version("3.0.0") else 2
+
+
+def _as_zarr_v2_compressor(compressor):
+    """With zarr>=3, zarr format 2 needs a numcodecs codec instead of a ``BloscCodec``."""
+    if zarr_version >= Version("3.0.0") and isinstance(compressor, BloscCodec):
+        shuffle = getattr(compressor.shuffle, "value", compressor.shuffle)
+        return numcodecs.Blosc(
+            cname=getattr(compressor.cname, "value", compressor.cname),
+            clevel=compressor.clevel,
+            shuffle={
+                "noshuffle": numcodecs.Blosc.NOSHUFFLE,
+                "shuffle": numcodecs.Blosc.SHUFFLE,
+                "bitshuffle": numcodecs.Blosc.BITSHUFFLE,
+            }[shuffle],
+            blocksize=compressor.blocksize,
+        )
+    return compressor
+
+
 def get_compress_encoding_zarr(
     ds,
     compressor=BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle),
-    zarr_format="2",
+    zarr_format=None,
 ):
     """Generate encoding for :py:meth:`xarray.Dataset.to_zarr`.
+
+    Parameters
+    ----------
+    ds : xr.Dataset
+      Dataset to generate the encoding for
+    compressor : BloscCodec or dict
+      Compressor used for all variables, or a mapping from variable name to
+      compressor. Defaults to zstd with bit-shuffling.
+    zarr_format : {2, 3}, optional
+      Zarr format that will be written. Defaults to the default format of the
+      installed zarr library.
 
     Example
     -------
     >>> ds = xr.tutorial.load_dataset("rasm")
-    >>> get_compress_encoding_zarr(ds)  # doctest: +NORMALIZE_WHITESPACE
-    {'Tair': {'chunks': None,
-              'compressor': BloscCodec(_tunable_attrs={'typesize'},
-                                       typesize=1,
-                                       cname=<BloscCname.zstd: 'zstd'>,
-                                       clevel=5,
-                                       shuffle=<BloscShuffle.bitshuffle: 'bitshuffle'>,
-                                       blocksize=0)}}
+    >>> encoding = get_compress_encoding_zarr(ds)
+    >>> list(encoding)
+    ['Tair']
+    >>> encoding["Tair"]["chunks"] is None
+    True
 
     See also
     --------
     :py:meth:`xarray.Dataset.to_zarr`
     """
-    encoding = {}
+    zarr_format = _default_zarr_format() if zarr_format is None else int(zarr_format)
     enc_checker = xr.backends.zarr.extract_zarr_variable_encoding
-    if zarr_format == "2":
-        compressor_key = "compressor"
-    elif zarr_format == "3":
-        compressor_key = "compressors"
-    if isinstance(compressor, dict):
-        default_compressor = BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle)
-        encoding = {
-            v: {
-                **enc_checker(ds[v], zarr_format=zarr_format),
-                compressor_key: compressor.get(v, default_compressor),
-            }
-            for v in ds.data_vars
-        }
-    else:
-        encoding = {
-            v: {
-                **enc_checker(ds[v], zarr_format=zarr_format),
-                compressor_key: compressor,
-            }
-            for v in ds.data_vars
+    default_compressor = BloscCodec(cname="zstd", shuffle=BloscShuffle.bitshuffle)
+
+    encoding = {}
+    for v in ds.data_vars:
+        if isinstance(compressor, dict):
+            var_compressor = compressor.get(v, default_compressor)
+        else:
+            var_compressor = compressor
+        if zarr_format == 2:
+            var_compressor = _as_zarr_v2_compressor(var_compressor)
+        # the key accepted by xarray depends on the installed zarr library
+        encoding[v] = {
+            **enc_checker(ds[v], zarr_format=zarr_format),
+            compressor_key: var_compressor,
         }
 
     # chunks 'auto' can cause issues
@@ -252,6 +276,7 @@ class ToCompressed_Zarr:
             encoding=get_compress_encoding_zarr(
                 self._obj,
                 compressor=compressor,
+                zarr_format=kwargs.get("zarr_format"),
             ),
             **kwargs,
         )

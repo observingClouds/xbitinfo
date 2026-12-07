@@ -19,6 +19,7 @@ def install(julia_project=None, quiet=False):  # pragma: no cover
     """
     import julia
 
+    _pin_pycall(quiet=quiet)
     julia.install(quiet=quiet)
 
     julia_project, is_shared = _get_julia_project(julia_project)
@@ -45,6 +46,33 @@ def install(julia_project=None, quiet=False):  # pragma: no cover
         )
     already_ran = True
     return already_ran
+
+
+PYCALL_VERSION = "1.96.4"
+
+
+def _pin_pycall(julia="julia", quiet=False):  # pragma: no cover
+    """Install a known-good PyCall.jl version in the default Julia environment.
+
+    Has to happen before PyJulia loads PyCall in this process, otherwise an
+    incompatible PyCall version crashes the Python interpreter.
+    """
+    import subprocess
+
+    io = "devnull" if quiet else "stderr"
+    script = f"""
+    import Pkg
+    pycall = [d for d in values(Pkg.dependencies()) if d.name == "PyCall" && d.is_direct_dep]
+    if isempty(pycall) || pycall[1].version != v"{PYCALL_VERSION}"
+        isempty(pycall) || !pycall[1].is_pinned || Pkg.free("PyCall", io={io})
+        Pkg.add(Pkg.PackageSpec(name="PyCall", version="{PYCALL_VERSION}"), io={io})
+        Pkg.pin("PyCall", io={io})
+    end
+    """
+    try:
+        subprocess.run([julia, "--startup-file=no", "-e", script], check=True)
+    except (FileNotFoundError, subprocess.CalledProcessError) as e:
+        warnings.warn(f"Could not pin PyCall.jl to version {PYCALL_VERSION}: {e}")
 
 
 def import_error_string(julia_project=None):

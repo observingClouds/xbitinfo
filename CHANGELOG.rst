@@ -2,6 +2,12 @@
 CHANGELOG
 =========
 
+X.X.X (unreleased)
+------------------
+
+* Pin PyCall.jl to 1.96.4 to fix a segfault on ``import xbitinfo`` caused by PyCall.jl 1.97.0 (:pr:`351`) `Hauke Schulz`_.
+* Fix :py:meth:`xarray.Dataset.to_compressed_zarr` with zarr>=3 and recent xarray by using the compressor encoding of the installed zarr library and matching the written zarr format (:pr:`352`) `Hauke Schulz`_.
+
 0.0.7 (2026-05-28)
 ------------------
 
