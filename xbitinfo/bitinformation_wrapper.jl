@@ -2,13 +2,19 @@ using BitInformation
 using StatsBase
 
 # version for floats with biased to signed exponent conversion
+# X is copied into a Julia `Array` first: arrays passed from python are wrapped
+# by PythonCall.jl as `PyArray` without copying, and must not be modified in-place
 function get_bitinformation(X::AbstractArray{<:Base.IEEEFloat}; kwargs...)
+    X = Array(X)
     BitInformation.signed_exponent!(X)  # this changes X in-place
     return bitinformation(X; kwargs...)
 end
 
 # version for (un-/signed) integers
-get_bitinformation(X::AbstractArray{<:Integer}; kwargs...) = bitinformation(X; kwargs...)
+get_bitinformation(X::AbstractArray{<:Integer}; kwargs...) = bitinformation(Array(X); kwargs...)
+
+# bitrounding on a copy of X
+xbitinfo_round(X::AbstractArray, keepbits::Integer) = round!(Array(X), keepbits)
 
 function get_keepbits(bitinfo_dict)
     # filter insignificant information via binomial distribution as explained in methods

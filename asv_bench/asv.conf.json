@@ -65,8 +65,7 @@
             "netcdf4": [""],
             "dask": [""],
             "distributed": [""],
-            "julia": [""],
-            "pyjulia": [""],
+            "juliacall": [""],
             "pooch": [""],
         },
     // Combinations of libraries/python versions can be excluded/included

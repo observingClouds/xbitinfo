@@ -15,32 +15,12 @@ except ImportError as e:
     flow = task = unmapped = None
     prefect_import_error = e
 
-try:
-    from julia.api import Julia
-
-    julia_installed = True
-except ImportError:
-    julia_installed = False
 from tqdm.auto import tqdm
 
 import xbitinfo as xb
 
 from . import _py_bitinfo as pb
-from .julia_helpers import install
-
-already_ran = False
-if not already_ran and julia_installed:
-    already_ran = install(quiet=True)
-    jl = Julia(compiled_modules=False, debug=False)
-    from julia import Main  # noqa: E402
-
-    path_to_julia_functions = os.path.join(
-        os.path.dirname(__file__), "bitinformation_wrapper.jl"
-    )
-    Main.path = path_to_julia_functions
-    jl.using("BitInformation")
-    jl.using("Pkg")
-    jl.eval("include(Main.path)")
+from .julia_helpers import get_julia, install, julia_installed
 
 
 def bit_partitioning(dtype):
@@ -120,7 +100,9 @@ def _check_bitinfo_kwargs(implementation=None, axis=None, dim=None, kwargs=None)
         kwargs = {}
     # check keywords
     if implementation == "julia" and not julia_installed:
-        raise ImportError('Please install julia or use implementation="python".')
+        raise ImportError(
+            'Please install juliacall (pip install "xbitinfo[julia]") or use implementation="python".'
+        )
     if axis is not None and dim is not None:
         raise ValueError("Please provide either `axis` or `dim` but not both.")
     if axis:
@@ -307,8 +289,8 @@ def _quantized_variable_is_scaled(ds: xr.DataArray, var: str) -> bool:
 
 
 def _jl_get_bitinformation(ds, var, axis, dim, kwargs={}):
+    jl = get_julia()
     X = ds[var].values
-    Main.X = X
     if axis is not None:
         # in julia convention axis + 1
         axis_jl = axis + 1
@@ -321,13 +303,15 @@ def _jl_get_bitinformation(ds, var, axis, dim, kwargs={}):
             logging.info(f"Variable {var} does not have dimension {dim}. Skipping.")
             return
     assert isinstance(axis_jl, int)
-    Main.dim = axis_jl
     kwargs_str = _get_bitinformation_kwargs_handler(ds[var], kwargs)
     logging.debug(f"get_bitinformation(X, dim={dim}, {kwargs_str})")
     info_per_bit = {}
-    info_per_bit["bitinfo"] = jl.eval(
-        f"get_bitinformation(X, dim={axis_jl}, {kwargs_str})"
+    # kwargs may contain julia expressions (e.g. masked_value=convert(Float32,NaN)),
+    # hence the call is built as a string and X is passed as an argument
+    get_bitinformation_jl = jl.seval(
+        f"X -> get_bitinformation(X, dim={axis_jl}, {kwargs_str})"
     )
+    info_per_bit["bitinfo"] = np.array(get_bitinformation_jl(X), dtype="float64")
     info_per_bit["dim"] = dim
     info_per_bit["axis"] = axis_jl - 1
     info_per_bit["dtype"] = str(ds[var].dtype)
@@ -733,10 +717,11 @@ def _cdf_from_info_per_bit(info_per_bit, bitdim):
 def _jl_bitround(X, keepbits):
     """Wrap `BitInformation.jl.round <https://github.com/milankl/BitInformation.jl/blob/main/src/round_nearest.jl>`__. Used in :py:func:`xbitinfo.bitround.jl_bitround`."""
     if not julia_installed:
-        raise ImportError("Please install julia or use xr_bitround")
-    Main.X = X
-    Main.keepbits = keepbits
-    return jl.eval("round!(X, keepbits)")
+        raise ImportError(
+            'Please install juliacall (pip install "xbitinfo[julia]") or use xr_bitround'
+        )
+    jl = get_julia()
+    return np.array(jl.xbitinfo_round(np.asarray(X), int(keepbits)))
 
 
 def get_prefect_flow(paths=[]):
@@ -960,9 +945,8 @@ class JsonCustomEncoder(json.JSONEncoder):
 def get_julia_package_version(package):
     """Get version information of julia package"""
     if julia_installed:
-        version = jl.eval(
-            f'Pkg.TOML.parsefile(joinpath(pkgdir({package}), "Project.toml"))["version"]'
-        )
+        jl = get_julia()
+        version = str(jl.seval(f"string(pkgversion({package}))"))
     else:
         version = "implementation='python'"
     return version

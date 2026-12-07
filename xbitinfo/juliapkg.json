@@ -1,0 +1,13 @@
+{
+    "julia": "1.10",
+    "packages": {
+        "BitInformation": {
+            "uuid": "de688a37-743e-4ac2-a6f0-bd62414d1aa7",
+            "version": "=0.6.3"
+        },
+        "StatsBase": {
+            "uuid": "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91",
+            "version": "0.33"
+        }
+    }
+}

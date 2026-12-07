@@ -19,7 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 viz = ["matplotlib<3.9.1", "cmcrameri"]
 io = ["netcdf4", "zarr>=3"]
-julia = ["julia"]
+julia = ["juliacall"]
 prefect = ["prefect>=3.3.0"]
 example = ["xbitinfo[viz,io]","pooch","jupyter>=1.1","s3fs"]
 
@@ -30,7 +30,7 @@ test = [
     "netcdf4",
     "dask",
     "zarr>=3",
-    "julia",
+    "juliacall",
     "cmcrameri",
     "cfgrib",
     "prefect>=3.3.0",
@@ -52,7 +52,7 @@ docs = [
     "ipykernel",
     "s3fs",
     "zarr>=3",
-    "julia",
+    "juliacall",
     "pooch",
     "ipywidgets",
     "pip"
@@ -61,7 +61,7 @@ docs = [
 [tool.setuptools]
 packages = ["xbitinfo", "xbitinfo.*"]
 include-package-data = true
-package-data = { "xbitinfo" = ["*.jl"] }
+package-data = { "xbitinfo" = ["*.jl", "juliapkg.json"] }
 test-suite = "tests"
 
 [tool.pytest]
@@ -154,9 +154,6 @@ ignore-init-module-imports = true
 
 "setup.py" = ["S101"]
 "**/__init__.py" = ["F401", "F403", "F405", "F811", "F821", "E501", "SIM102"]
-"xbitinfo/julia_helpers.py" = [
-    "S603",  # `subprocess` call: runs the fixed `julia` command to pin PyCall.jl, no user input
-]
 "tests/**" = [
     "S605",  # Starting a process with a shell: seems safe, but may be changed in the future; consider rewriting without `shell`
     "S607",  # Starting a process with a partial executable path
