@@ -2,6 +2,11 @@
 CHANGELOG
 =========
 
+X.X.X (unreleased)
+------------------
+
+* Fix :py:meth:`xarray.Dataset.to_compressed_zarr` with zarr>=3 and recent xarray by using the compressor encoding of the installed zarr library and matching the written zarr format (:pr:`352`) `Hauke Schulz`_.
+
 0.0.7 (2026-05-28)
 ------------------
 
