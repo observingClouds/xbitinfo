@@ -76,7 +76,6 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "**/pyproject.toml"
       - name: Install Julia dependencies
-        # avoid juliapkg installation output ending up in the first doctest using julia
         run: |
           uv run --group test python -c "from xbitinfo.julia_helpers import install; install()"
       - name: Run doctests

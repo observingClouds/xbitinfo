@@ -306,8 +306,6 @@ def _jl_get_bitinformation(ds, var, axis, dim, kwargs={}):
     kwargs_str = _get_bitinformation_kwargs_handler(ds[var], kwargs)
     logging.debug(f"get_bitinformation(X, dim={dim}, {kwargs_str})")
     info_per_bit = {}
-    # kwargs may contain julia expressions (e.g. masked_value=convert(Float32,NaN)),
-    # hence the call is built as a string and X is passed as an argument
     get_bitinformation_jl = jl.seval(
         f"X -> get_bitinformation(X, dim={axis_jl}, {kwargs_str})"
     )
